@@ -124,7 +124,7 @@ export function buildBike(kind) {
     for (const c of ['f', 'r']) {
       const u = ax[c], px = P[0] - K[0], py = P[1] - K[1], al = px * u[0] + py * u[1], q = px * u[1] - py * u[0], d = al + sqrt(L * L - q * q), W = [K[0] + u[0] * d, K[1] + u[1] * d];
       rods[c].position.set(P[0], P[1], 0); rods[c].rotation.z = Math.atan2(-(W[0] - P[0]), W[1] - P[1]); pis[c].position.set(W[0], W[1], 0);
-      const cy = (((s.crank / D - off[c]) % 720) + 720) % 720, f = pis[c].userData.fire; f.position.set(W[0] + u[0] * 0.43, W[1] + u[1] * 0.43, 0); f.scale.set(1, 1, 1); f.visible = s.fire && cy < 75; f.children[0].material.opacity = f.visible ? 0.85 * (1 - cy / 75) : f.children[0].material.opacity;
+      const cy = (((s.crank / D - off[c]) % 720) + 720) % 720, f = pis[c].userData.fire; f.position.set(W[0] + u[0] * 0.43, W[1] + u[1] * 0.43, 0); f.scale.set(1, 1, 1); f.visible = s.fire && cy < 75; if (f.visible) M.fire.opacity = 0.85 * (1 - cy / 75); // nie über mesh.material: dort liegt evtl. das gemeinsame Geistermaterial
       s.takt[c] = cy;
     }
     camN.f.rotation.z = -s.crank / 2; if (S.cams === 2) camN.r.rotation.z = -s.crank / 2; else camN.f.rotation.z = -s.crank / 2; pinG.rotation.z = S.cams === 2 ? -s.crank : s.crank;

@@ -3,6 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildBike, SPEC } from './bike.js';
 import { INFO, EXTRA, TEILE, GRUPPEN, WARTUNG, TOUR } from './teile.js';
 import { Sound } from './sound.js';
+import { Linien, kabelweg } from './linien.js';
+import { FLUSS } from './fluss.js';
+import { FARBEN, GERAETE, KREISE, LEITUNGEN, ORT } from './strom.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -45,8 +48,8 @@ const FREI = /^(auspuff|ansaugung|luftfilter|tankemblem|tacho|trittbretter|sturz
 function paint() {
   if (!bike) return;
   for (const p of bike.parts) {
-    const id = p.userData.id, g = INFO[id][1]; p.visible = iso ? iso.includes(id) : group === 'alle' || g === group || (group === 'kraft' && (g === 'motor' || g === 'antrieb')) || (group === 'motor' && id === 'auspuff');
-    const gh = fokus ? !fokus.includes(id) && id !== sel : xray && !(tab === 'fahren' && exT > 0.5) && (p.userData.xray || (tab === 'fahren' && FREI.test(id))) && id !== sel && !iso, on = id === sel; p.userData.ghost = gh;
+    const id = p.userData.id, g = INFO[id][1]; p.visible = iso ? iso.includes(id) : group === 'alle' || g === group || (group === 'motor' && id === 'auspuff');
+    const gh = fokus ? !fokus.includes(id) && id !== sel : xray && (p.userData.xray || (tab === 'fahren' && FREI.test(id))) && id !== sel && !iso, on = id === sel; p.userData.ghost = gh;
     p.traverse((o) => { if (!o.isMesh) return; const b = o.userData.mat; o.userData.over = gh || on; o.material = gh ? (fokus ? ghost2 : ghost) : on ? hlOf(b) : b; o.renderOrder = gh ? 2 : 0; });
   }
   dirty = 3;
@@ -61,9 +64,10 @@ function flyTo(o = {}) {
   z.theta = a.theta + ((z.theta - a.theta + Math.PI * 3) % (Math.PI * 2)) - Math.PI; tween = { t: still ? 1 : 0, a, z, q0: oc.target.clone(), p1: c.clone().addScaledVector(dir, r1), q1: c };
 }
 const land = () => innerWidth > innerHeight && innerWidth > 640;
-const free = () => { const b = $('#blatt'), d = b?.classList.contains('auf') && !land() ? b : $('#dock'); if (!d || !d.offsetHeight) return { w: innerWidth, h: innerHeight }; return land() ? { w: innerWidth - d.offsetWidth, h: innerHeight - 56 } : { w: innerWidth, h: innerHeight - d.offsetHeight - 60 }; };
+const oben = () => ($('#app').classList.contains('mit-leiste') ? 112 : 60);
+const free = () => { const b = $('#blatt'), d = b?.classList.contains('auf') && !land() ? b : $('#dock'); if (!d || !d.offsetHeight) return { w: innerWidth, h: innerHeight }; return land() ? { w: innerWidth - d.offsetWidth, h: innerHeight - 56 } : { w: innerWidth, h: innerHeight - d.offsetHeight - oben() }; };
 function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; offs(true); }
-const off = [0, 0]; function offs(now) { const w = innerWidth, h = innerHeight, v = free(), t = land() ? [(w - v.w) / 2, 0] : [0, (h - v.h - 116) / 2]; if (!now && Math.hypot(t[0] - off[0], t[1] - off[1]) < 0.5) return; for (const i of [0, 1]) off[i] += (t[i] - off[i]) * (now || still ? 1 : 0.16); cam.setViewOffset(w, h, off[0], off[1], w, h); cam.updateProjectionMatrix(); dirty = 3; }
+const off = [0, 0]; function offs(now) { const w = innerWidth, h = innerHeight, v = free(), t = land() ? [(w - v.w) / 2, 0] : [0, (h - v.h) / 2 - oben()]; if (!now && Math.hypot(t[0] - off[0], t[1] - off[1]) < 0.5) return; for (const i of [0, 1]) off[i] += (t[i] - off[i]) * (now || still ? 1 : 0.16); cam.setViewOffset(w, h, off[0], off[1], w, h); cam.updateProjectionMatrix(); dirty = 3; }
 let quer = land(); addEventListener('resize', () => { size(); if (bike && land() !== quer) home(); quer = land(); });
 const home = (o = {}) => flyTo({ az: land() ? 40 : 54, el: 9, ...o });
 
@@ -123,8 +127,8 @@ R.setAnimationLoop((t) => {
   const mv = S.run || S.starter > 0 || S.rpm > 0 || S.wo > 0.02; if (mv) { sim(dt); dirty = Math.max(dirty, 2); readout(t); } else snd.update(0, 0, 0, false);
   if (Math.abs(exT - ex) > 0.0005) { ex += (exT - ex) * (still ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(exT - ex) < 0.001) ex = exT; bike.explode(ex); floor.material.opacity = 1 - ex * 0.8; dirty = 2; }
   if (tween) { tween.t = Math.min(1, tween.t + dt / 0.9); const k = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2; oc.target.lerpVectors(tween.q0, tween.q1, k); const { a, z } = tween, far = Math.abs(z.theta - a.theta) > 1 ? Math.sin(k * Math.PI) * 14 : 0; cam.position.setFromSphericalCoords(a.radius + (z.radius - a.radius) * k + far, a.phi + (z.phi - a.phi) * k, a.theta + (z.theta - a.theta) * k).add(oc.target); if (tween.t >= 1) tween = null; dirty = 2; }
-  offs(); schein.visible = licht && ex < 0.02 && !fokus && !iso && (group === 'alle' || group === 'aufbau'); if (oc.update()) dirty = 2;
-  if (dirty > 0) { dirty--; bike.tick(); if (S.run && ex < 0.02 && !still) { const a = (kind === 'blue' ? 0.055 : 0.007) * clamp(1500 / Math.max(S.rpm, 700), 0.25, 1.6), q = bike.state.crank; bike.shake([Math.sin(q) * a, Math.cos(q) * a * 0.7]); } else bike.shake([0, 0]); R.render(scene, cam); }
+  offs(); schein.visible = licht && ex < 0.02 && !fokus && !iso && (group === 'alle' || group === 'aufbau'); if (oc.update()) dirty = 2; if (lin.an && !still) { lin.tick(dt, bike.state.takt); dirty = 2; }
+  if (dirty > 0) { dirty--; bike.tick(); if (S.run && ex < 0.02 && !still) { const a = (kind === 'blue' ? 0.055 : 0.007) * clamp(1500 / Math.max(S.rpm, 700), 0.25, 1.6), q = bike.state.crank; bike.shake([Math.sin(q) * a, Math.cos(q) * a * 0.7]); } else bike.shake([0, 0]); R.render(scene, cam); if (lin.an) { const v = free(); lin.schilder(cam, v.w, land() ? innerHeight : v.h + oben()); } }
 });
 oc.addEventListener('start', () => { tween = null; });
 
@@ -180,21 +184,24 @@ function pageList() {
 let ti = 0;
 const karte = (d, t, u) => `<button ${d}><b>${t}</b><span>${u}</span></button>`;
 // Ein Regler für alles: derselbe auf der Hauptansicht und bei laufendem Motor
-const OFFEN = 0.02, gruppen = () => ['alle', ...Object.keys(GRUPPEN)].map((g) => `<button data-g="${g}" aria-pressed="${group === g || (group === 'kraft' && (g === 'motor' || g === 'antrieb'))}">${{ alle: 'Alles', aufbau: 'Außen' }[g] || GRUPPEN[g]}</button>`).join('');
-const zregler = () => `<label class="regler"><span>Ganz</span><input id="ex" type="range" min="0" max="1" step="0.001" value="${exT}" aria-label="Motorrad zerlegen"><span>Zerlegt</span></label><div class="fuenf">${gruppen()}</div>`;
+const OFFEN = 0.02, gruppen = () => ['alle', ...Object.keys(GRUPPEN)].map((g) => `<button data-g="${g}" aria-pressed="${group === g}">${{ alle: 'Alles', aufbau: 'Außen' }[g] || GRUPPEN[g]}</button>`).join('');
+const zregler = () => `<label class="regler"><span>Ganz</span><input id="ex" type="range" min="0" max="1" step="0.001" value="${exT}" aria-label="Motorrad zerlegen"><span>Zerlegt</span></label>`;
+let rv = false; // Röntgen-Stellung vor dem Zerlegen: zerlegt sind alle Teile massiv, danach gilt wieder die alte Stellung
 function zerlege(v) {
-  const vor = exT; exT = v; dirty = 3; if (tab === 'fahren' && vor <= OFFEN && v > OFFEN && group === 'alle') group = 'kraft'; if (v <= OFFEN && group !== 'alle') group = 'alle';
-  if ((vor > OFFEN) !== (v > OFFEN) || (vor > 0.5) !== (v > 0.5)) { paint(); $('#dock').classList.toggle('offen', v > OFFEN); $('.fuenf').innerHTML = gruppen(); }
+  const vor = exT > OFFEN, nun = v > OFFEN; exT = v; dirty = 3; if (vor === nun) return;
+  if (nun) { rv = xray; xray = false; } else xray = rv; paint(); $('#dock [data-x]')?.setAttribute('aria-pressed', xray); blick();
 }
-const blick = () => (tab === 'fahren' && exT <= OFFEN ? flyTo(MOTORBLICK) : home());
+const blick = () => (tab === 'fahren' && exT <= OFFEN && group === 'alle' ? flyTo(MOTORBLICK) : home());
 function dock() {
   const d = $('#dock'), her = kind === 'heritage'; let h = '';
-  $('#titel').textContent = { menu: NAME[kind], fahren: 'Motor starten', tour: 'Technik erklärt', wartung: 'Wartung' }[tab];
-  if (tab === 'menu') { const n = list().length; h = `<p class="tipp">Tippe auf eine Stelle am Motorrad, dann erfährst du, was es ist. Zum Drehen wischen.</p><button data-los class="voll gross">Motor starten</button>${zregler()}<div class="menu">${karte('data-tab="tour"', 'Technik erklärt', `Rundgang in ${TOUR[kind].length} Schritten`)}${her ? karte('data-seite="wartung"', 'Wartung', 'Was ist wann dran?') : ''}${karte('data-seite="teile"', 'Teil suchen', her ? 'Mit Bestellnummer' : 'Nach Namen')}${her ? karte('data-seite="zettel"', 'Einkaufszettel', n ? `${n} ${n === 1 ? 'Teil' : 'Teile'} notiert` : 'Noch leer') : karte('data-seite="erinnerung" class="breit"', 'Erinnerungen', 'Geschichten mit der Blauen aufschreiben')}</div>`; }
-  if (tab === 'fahren') { const o = ORDER(SPEC[kind].box.length), an = S.run || S.starter > 0; h = `<p id="coach" class="coach" aria-live="polite"></p><div class="uhr"><div><b id="rpm">0</b><span>U/min</span></div><div class="gang">${o.map((g) => `<i class="${g === S.gear ? 'da' : ''}">${g || 'N'}</i>`).join('')}</div><div><b id="kmh">0</b><span>km/h</span></div></div><div class="skala"><i id="nadel"></i></div><div class="fahr"><button data-start class="voll">${an ? 'Motor aus' : 'Motor starten'}</button><button data-s="-1">Gang runter</button><button data-s="1">Gang hoch</button></div><label class="regler gas"><span>Gas</span><input id="thr" type="range" min="0" max="1" step="0.01" value="${S.thr}" aria-label="Gas"></label>${S.auto ? '' : '<button id="kupp" class="kupp"><i id="kbar"></i><span>Kupplung: hier gedrückt halten</span></button>'}${zregler()}<div class="vier"><button data-x aria-pressed="${xray}">Röntgen</button><button data-hupe>Hupe</button><button data-slow aria-pressed="${S.slow > 1}">Zeitlupe</button><button data-mehr>Mehr</button></div>`; }
+  $('#titel').textContent = { menu: NAME[kind], fahren: 'Motor starten', tour: 'Technik erklärt', wartung: 'Wartung', strom: 'Strom', fluss: 'Flüssigkeiten' }[tab];
+  if (tab === 'menu') { const n = list().length; h = `${zregler()}<p class="tipp">Tippe auf ein Teil. Zum Drehen wischen.</p><button data-los class="voll gross">Motor starten</button><div class="menu">${karte('data-tab="tour"', 'Technik erklärt', `In ${TOUR[kind].length} Schritten`)}${her ? karte('data-seite="wartung"', 'Wartung', 'Was ist wann dran?') : ''}${her ? karte('data-seite="strom"', 'Strom', 'Mit Schaltplan') + karte('data-seite="fluss"', 'Flüssigkeiten', 'Benzin, Öl, Bremse') : ''}${karte('data-seite="teile"', 'Teil suchen', her ? 'Mit Bestellnummer' : 'Nach Namen')}${her ? karte('data-seite="zettel"', 'Einkaufszettel', n ? `${n} ${n === 1 ? 'Teil' : 'Teile'} notiert` : 'Noch leer') : karte('data-seite="erinnerung" class="breit"', 'Erinnerungen', 'Geschichten mit der Blauen aufschreiben')}</div>`; }
+  if (tab === 'fahren') { const o = ORDER(SPEC[kind].box.length), an = S.run || S.starter > 0; h = `${zregler()}<p id="coach" class="coach" aria-live="polite"></p><div class="uhr"><div><b id="rpm">0</b><span>U/min</span></div><div class="gang">${o.map((g) => `<i class="${g === S.gear ? 'da' : ''}">${g || 'N'}</i>`).join('')}</div><div><b id="kmh">0</b><span>km/h</span></div></div><div class="skala"><i id="nadel"></i></div><div class="fahr"><button data-start class="voll">${an ? 'Motor aus' : 'Motor starten'}</button><button data-s="-1">Gang runter</button><button data-s="1">Gang hoch</button></div><label class="regler gas"><span>Gas</span><input id="thr" type="range" min="0" max="1" step="0.01" value="${S.thr}" aria-label="Gas"></label>${S.auto ? '' : '<button id="kupp" class="kupp"><i id="kbar"></i><span>Kupplung: hier gedrückt halten</span></button>'}<div class="vier"><button data-x aria-pressed="${xray}">Röntgen</button><button data-hupe>Hupe</button><button data-slow aria-pressed="${S.slow > 1}">Zeitlupe</button><button data-mehr>Mehr</button></div>`; }
   if (tab === 'tour') { const T = TOUR[kind], t = T[ti]; h = `<div class="tour"><small>Schritt ${ti + 1} von ${T.length}</small><h3>${t[0]}</h3><p>${t[1]}</p></div><div class="reihe"><button data-t="-1" ${ti ? '' : 'disabled'}>Vorheriger</button><button data-t="1" class="voll">${ti < T.length - 1 ? 'Nächster Schritt' : 'Fertig'}</button></div>`; }
   if (tab === 'wartung' && ws.L.length) { const { i, w } = ws.L[ws.i], ok = fertig(i, ws.s), acht = INFO[w[4]][3]; h = `<div class="tour"><small>Inspektion ${nf.format(ws.s)} km, Arbeit ${ws.i + 1} von ${ws.L.length}</small><h3>${w[0]}</h3><p>${[w[5], acht].filter(Boolean).join(' ')}</p></div><button data-ok class="gross ${ok ? 'fertig' : 'voll'}">${ok ? '✓ Erledigt' : 'Als erledigt abhaken'}</button><div class="reihe"><button data-wn="-1" ${ws.i ? '' : 'disabled'}>Vorheriges</button><button data-wn="1">${ws.i < ws.L.length - 1 ? 'Nächstes' : 'Zur Übersicht'}</button></div><button data-teil>Mehr zum Teil und Bestellnummern</button>`; }
-  d.classList.toggle('offen', exT > OFFEN); d.innerHTML = `<div class="feld">${h}</div>`; ct = ''; if (bike) readout(performance.now(), true);
+  if (tab === 'strom' || tab === 'fluss') h = liniendock();
+  const mitLeiste = tab === 'menu' || tab === 'fahren'; $('#app').classList.toggle('mit-leiste', mitLeiste); $('#leiste').innerHTML = mitLeiste ? gruppen() : '';
+  d.innerHTML = `<div class="feld">${h}</div>`; ct = ''; if (bike) readout(performance.now(), true);
   if (cam.aspect !== innerWidth / innerHeight) size(); dirty = 3;
 }
 // Nur Anzeigen auffrischen: ein Neuaufbau würde Gasgriff und Kupplung unter den Fingern wegziehen
@@ -203,11 +210,13 @@ $('#dock').addEventListener('input', (e) => { if (e.target.id === 'ex') zerlege(
 $('#dock').addEventListener('change', (e) => { if (e.target.id === 'ex') blick(); });
 let finger = null; const hold = (v) => (e) => { if (v ? !e.target.closest?.('#kupp') : e.pointerId !== finger) return; finger = v ? e.pointerId : null; S.held = v; $('#kupp')?.classList.toggle('zieht', v); if (v) e.preventDefault(); };
 addEventListener('pointerdown', hold(true)); addEventListener('pointerup', hold(false)); addEventListener('pointercancel', hold(false)); addEventListener('contextmenu', (e) => { if (e.target.closest?.('#kupp,#cv')) e.preventDefault(); });
+$('#leiste').addEventListener('click', (e) => { const g = e.target.closest('[data-g]')?.dataset.g; if (!g) return; group = g; iso = null; sel = null; sheet(null); paint(); $('#leiste').innerHTML = gruppen(); blick(); });
 $('#dock').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
-  if (q.tab) return setTab(q.tab); if (q.seite) return { wartung, erinnerung, teile: pageParts, zettel: pageList }[q.seite]();
+  if (q.tab) return setTab(q.tab); if (q.seite) return { wartung, erinnerung, teile: pageParts, zettel: pageList, strom: () => auswahl('strom'), fluss: () => auswahl('fluss') }[q.seite]();
+  if (q.ln) { const A = arten[tab], i = A.indexOf(lk) + +q.ln; return i >= A.length ? zurueck() : i >= 0 && zeige(tab, A[i]); } if ('plan' in q) return schaltplan(lk); if ('kreis' in q) return zeige('strom', lk); if (q.pteil) return pick(q.pteil);
   if ('los' in q) { setTab('fahren'); return start(); }
-  if (q.g) { group = q.g; iso = null; paint(); dock(); blick(); } if ('x' in q) { xray = !xray; paint(); dock(); }
+  if ('x' in q) { xray = !xray; paint(); dock(); }
   if ('start' in q) start(); if (q.s) shift(+q.s); if ('hupe' in q) { snd.init(); snd.horn(kind); } if ('licht' in q) { setLicht(!licht); b.setAttribute('aria-pressed', licht); } if ('slow' in q) { S.slow = S.slow > 1 ? 1 : 25; b.setAttribute('aria-pressed', S.slow > 1); readout(performance.now(), true); } if ('mehr' in q) mehr();
   if ('teil' in q) pick(ws.L[ws.i].w[4]);
   if (q.wn) { const n = ws.i + +q.wn; if (n >= ws.L.length) zurueck(); else if (n >= 0) wgang(n); }
@@ -226,10 +235,11 @@ function tour() {
 }
 const MOTORBLICK = { ids: ['kurbelwelle', 'kolben', 'getriebe', 'schaltung', 'nockenwelle', 'ventile'], pad: 1.0, az: 26, el: 10 };
 function setTab(t) {
-  Object.assign(S, { run: false, starter: 0, thr: 0, gear: 0, slow: 1, rpm: 0, wo: 0, held: false }); xray = false; if (!(/menu|fahren/.test(t) && /menu|fahren/.test(tab))) { exT = 0; group = 'alle'; } if (t === 'menu' && group === 'kraft') group = 'alle'; if (t === 'fahren' && exT > OFFEN && group === 'alle') group = 'kraft'; fokus = null; iso = null; sel = null; tab = t; snd.duck = t === 'tour'; if (t !== 'fahren' && licht) setLicht(false); sheet(null); snd.update(0, 0, 0, false);
+  lin.leer(); lk = lg = null;
+  Object.assign(S, { run: false, starter: 0, thr: 0, gear: 0, slow: 1, rpm: 0, wo: 0, held: false }); xray = false; if (!(/menu|fahren/.test(t) && /menu|fahren/.test(tab))) { exT = 0; group = 'alle'; } if (t === 'fahren' && /fahrwerk|aufbau/.test(group)) group = 'alle'; fokus = null; iso = null; sel = null; tab = t; snd.duck = /tour|fluss/.test(t); if (t !== 'fahren' && licht) setLicht(false); sheet(null); snd.update(0, 0, 0, false);
   if (t === 'tour') { ti = 0; tour(); return; }
-  if (t === 'fahren') { snd.init(); xray = true; paint(); dock(); blick(); return; }
-  paint(); dock(); home();
+  if (t === 'fahren') { snd.init(); rv = true; xray = exT <= OFFEN; paint(); dock(); blick(); return; }
+  rv = false; paint(); dock(); home();
 }
 // Wartung: 1. Kilometerstand, 2. passende Inspektion, 3. Teil für Teil am Motorrad
 const WL = { 'kerze-f': ['kerze-f', 'kerze-r'], 'bremsbelag-v': ['bremsbelag-v', 'bremsscheibe-v', 'bremssattel-v', 'bremsbelag-h', 'bremsscheibe-h', 'bremssattel-h'], vorderreifen: ['vorderreifen', 'hinterreifen', 'vorderrad', 'hinterrad'], vorderrad: ['vorderrad', 'hinterrad'], 'bremssattel-v': ['bremssattel-v', 'bremssattel-h', 'lenker'], 'achse-v': ['achse-v', 'achse-h'], scheinwerfer: ['scheinwerfer', 'zusatzlampen', 'ruecklicht', 'hupe'], kabel: ['kabel', 'lenker'] };
@@ -254,6 +264,41 @@ function plan() {
 function wgang(n) {
   $('#seite').classList.remove('auf'); $('#seite').onclick = null; ws.L = arbeiten(ws.s); ws.i = n; if (tab !== 'wartung') setTab('wartung'); const id = ws.L[n].w[4]; sel = null; sheet(null); fokus = WL[id] || [id]; paint(); dock(); flyTo({ ids: [id], pad: 2.3, az: azOf(id) });
 }
+// ───────── Strom und Flüssigkeiten ─────────
+const lin = new Linien(scene, $('#schilder'), (id) => { if (tab === 'strom' && id) zeige('strom', lk, id); });
+const arten = { strom: Object.keys(KREISE), fluss: Object.keys(FLUSS) }; let lk = null, lg = null;
+const SICHTBAR = /^(batterie|anlasser|lichtmaschine|hupe|scheinwerfer|zusatzlampen|ruecklicht|tacho|lenker|kerze-f|staender)$/;
+const draehte = (k) => LEITUNGEN.filter((l) => l[0] === k), wichtig = (W) => { const n = {}; for (const l of W) for (const g of [l[1], l[3]]) n[g] = (n[g] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a]); };
+function auswahl(art) {
+  const st = art === 'strom', Z = st ? KREISE : FLUSS;
+  page(`<h2>${st ? 'Welcher Stromkreis?' : 'Welche Flüssigkeit?'}</h2><div class="liste gross-liste">${arten[art].map((k) => `<button data-k="${k}"><b>${st ? Z[k][0] : Z[k].n}</b><span>${st ? `${draehte(k).length} Leitungen` : Z[k].kurz}</span></button>`).join('')}</div>`, (p) => { p.onclick = (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) zeige(art, k); }; });
+}
+function zeige(art, k, g = null) {
+  $('#seite').classList.remove('auf'); $('#seite').onclick = null; if (tab !== art) setTab(art); lk = k; lg = g; sel = null; sheet(null); const box = new THREE.Box3();
+  if (art === 'strom') {
+    const W = draehte(k), G = wichtig(W), M = g ? W.filter((l) => l[1] === g || l[3] === g) : W; fokus = [...new Set((g ? [g] : G).map((x) => GERAETE[x][3]).filter((x) => SICHTBAR.test(x)))]; if (!fokus.length) fokus = ['-'];
+    lin.setze(M.map((l, i) => ({ p: kabelweg(ORT[l[1]], ORT[l[3]], i), c: l[5].split('/').map((c) => FARBEN[c][1]), r: 0.045, v: 2.2, ab: 2 })), (g ? [g, ...wichtig(M).filter((x) => x !== g)] : G).map((x) => ({ id: x, t: GERAETE[x][0].replace(/ \(.*/, ''), p: ORT[x] })));
+    if (g) box.setFromCenterAndSize(new THREE.Vector3(...ORT[g]), new THREE.Vector3(5, 5, 5)); else for (const x of G) box.expandByPoint(new THREE.Vector3(...ORT[x])); box.expandByScalar(0.8); setLicht(k === 'licht');
+  } else {
+    const f = FLUSS[k]; fokus = f.teile; lin.setze(f.s, f.l.map(([t, p]) => ({ t, p }))); Object.assign(S, { run: !!f.run, rpm: f.run ? SPEC[kind].idle : 0, gear: k === 'getriebe' ? 2 : 0, thr: k === 'getriebe' ? 0.14 : 0, slow: f.run ? 25 : 1 }); for (const q of f.s) for (const p of q.p) if (k !== 'gemisch' || p[0] > -2.5) box.expandByPoint(new THREE.Vector3(...p)); box.expandByScalar(0.5);
+  }
+  paint(); dock(); flyTo({ box, az: art === 'strom' ? (/blinker|hupe/.test(k) ? -40 : 34) : FLUSS[k].az, el: 10, pad: 1.05 });
+}
+function liniendock() {
+  if (!lk) return ''; const A = arten[tab], i = A.indexOf(lk), nav = `<div class="reihe"><button data-ln="-1" ${i ? '' : 'disabled'}>Vorheriger</button><button data-ln="1">${i < A.length - 1 ? 'Nächster' : 'Zur Übersicht'}</button></div>`.replace(/Vorheriger|Nächster/g, (m) => (tab === 'fluss' ? m.slice(0, -1) : m));
+  if (tab === 'fluss') { const f = FLUSS[lk]; return `<div class="tour"><small>${i + 1} von ${A.length}</small><h3>${f.n}</h3><p>${f.t}</p></div><div class="farben">${f.f.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div><dl class="werte">${f.d.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${nav}`; }
+  if (lg) { const [n, st, ort, teil] = GERAETE[lg]; return `<div class="tour"><small>${KREISE[lk][0]}</small><h3>${n}</h3><p>${ort}.${st ? ` Stecker ${st}.` : ''}</p></div><div class="reihe"><button data-kreis class="voll">Ganzer Stromkreis</button>${has(teil) ? `<button data-pteil="${teil}">Mehr zum Teil</button>` : ''}</div>`; }
+  const [n, t, x] = KREISE[lk]; return `<div class="tour"><small>Stromkreis ${i + 1} von ${A.length}. Tippe auf ein Schild.</small><h3>${n}</h3><p>${t}</p><p><b>Geht etwas nicht?</b> ${x}</p></div><button data-plan class="voll gross">Schaltplan ansehen</button>${nav}`;
+}
+// Schaltplan als Tabelle aus Kästen und farbigen Drähten: Das Gerät mit den meisten Leitungen steht rechts
+function schaltplan(k) {
+  let W = draehte(k), out = ''; const kasten = (g, cl) => `<button class="${cl}" data-g="${g}"><b>${GERAETE[g][0]}</b>${GERAETE[g][1] ? `<small>Stecker ${GERAETE[g][1]}</small>` : ''}</button>`;
+  while (W.length) {
+    const hub = wichtig(W)[0], M = W.filter((l) => l[1] === hub || l[3] === hub), by = {}; W = W.filter((l) => !M.includes(l)); for (const l of M) (by[l[1] === hub ? l[3] : l[1]] ??= []).push(l);
+    out += `<section class="netz"><div>${Object.entries(by).map(([g, L]) => `<div class="paar">${kasten(g, 'ger')}<div>${L.map((l) => { const hin = l[1] !== hub, [a, b] = hin ? [l[2], l[4]] : [l[4], l[2]], c = l[5].split('/'); return `<div class="draht"><b>${l[6]}</b><i style="--a:${FARBEN[c[0]][1]};--b:${FARBEN[c[1] || c[0]][1]}" class="${hin ? 'hin' : 'her'}"></i><span><em>${a}</em>${c.map((q) => FARBEN[q][0]).join('/')}<em>${b}</em></span></div>`; }).join('')}</div></div>`).join('')}</div>${kasten(hub, 'hub')}</section>`;
+  }
+  page(`<h2>${KREISE[k][0]}</h2><p>Jeder Strich ist ein Kabel in seiner echten Farbe. Links und rechts darunter stehen die Kontakte im Stecker. Tippe auf einen Kasten, dann siehst du, wo das Teil sitzt.</p><div class="papier">${out}</div><p class="quelle">Übertragen aus dem Harley-Davidson-Werkstatthandbuch 2015 für Softail-Modelle. Beim Modelljahr 2016 hat der Hauptkabelbaum eine andere Nummer, einzelne Leitungen können abweichen. Vor Arbeiten an der Elektrik mit dem Plan zum Baujahr vergleichen und die Batterie abklemmen. Alarmanlage und Funkantenne sind nicht enthalten.</p>`, (p) => { p.onclick = (e) => { const g = e.target.closest('[data-g]')?.dataset.g; if (g) zeige('strom', k, g); }; });
+}
 function erinnerung() {
   page(`<img class="plakat" src="${$('#gb').src}" alt="Die blaue Ultra Classic"><h2>Weißt du noch?</h2><p>Platz für die Geschichten mit der Blauen: Touren, Pannen, schöne Tage. Was du hier schreibst, bleibt auf diesem Handy.</p><textarea id="notiz" rows="9" aria-label="Erinnerungen" placeholder="Die erste große Tour ging nach …">${(store.get('notiz', '') + '').replace(/</g, '&lt;')}</textarea>`, (p) => { $('#notiz', p).oninput = (e) => store.set('notiz', e.target.value); });
 }
@@ -262,7 +307,7 @@ function erinnerung() {
 function open(k) {
   document.body.className = k; $('#garage').classList.add('weg'); $('#lade').classList.add('an');
   setTimeout(() => {
-    if (bike) scene.remove(bike.root); kind = k; bike = cache[k] || (cache[k] = buildBike(k)); scene.add(bike.root); setLicht(false); Object.assign(S, { rpm: 0, run: false, thr: 0, gear: 0, wo: 0, clutch: 1, slow: 1, auto: true, starter: 0 });
+    if (bike) scene.remove(bike.root); kind = k; bike = cache[k] || (cache[k] = buildBike(k)); scene.add(bike.root); setLicht(false); lin.leer(); Object.assign(S, { rpm: 0, run: false, thr: 0, gear: 0, wo: 0, clutch: 1, slow: 1, auto: true, starter: 0 });
     tab = 'menu'; group = 'alle'; xray = false; fokus = null; iso = null; sel = null; ex = 1; exT = 1; bike.explode(1); paint(); dock(); sheet(null); $('#app').classList.add('an'); flyTo({ az: 48, el: 9 }); tween.t = 1; cam.position.copy(tween.p1); oc.target.copy(tween.q1); exT = 0; dock(); home(); $('#lade').classList.remove('an'); arm();
   }, 60);
 }
@@ -271,7 +316,7 @@ $('#shadow').onclick = () => toast('Pssst! Die Shadow schläft noch. Im Frühlin
 // Ein Schritt zurück: gilt für den Knopf oben und für die Zurück-Taste vom Handy
 const auf = (q) => $(q).classList.contains('auf'), ebene = () => ($('#garage').classList.contains('weg') ? 1 + (tab !== 'menu') + auf('#blatt') : 0) + auf('#seite');
 function zurueck() {
-  if (auf('#seite')) return $('#seite').classList.remove('auf'); if (auf('#blatt')) return schliessen(); if (tab === 'wartung') { setTab('menu'); return plan(); } if (tab !== 'menu') return setTab('menu');
+  if (auf('#seite')) return $('#seite').classList.remove('auf'); if (auf('#blatt')) return schliessen(); if (tab === 'wartung') { setTab('menu'); return plan(); } if (tab === 'strom' && lg) return zeige('strom', lk); if (tab === 'strom' || tab === 'fluss') { const a = tab; setTab('menu'); return auswahl(a); } if (tab !== 'menu') return setTab('menu');
   setLicht(false); snd.update(0, 0, 0, false); $('#app').classList.remove('an'); $('#garage').classList.remove('weg');
 }
 let tiefe = 0; function arm() { try { while (tiefe < ebene()) { history.pushState({ t: ++tiefe }, ''); } } catch { /* nicht überall erlaubt */ } }
@@ -279,4 +324,4 @@ addEventListener('click', () => setTimeout(arm, 0)); addEventListener('popstate'
 $('#zur').onclick = zurueck;
 document.addEventListener('visibilitychange', () => { if (document.hidden) snd.update(0, 0, 0, false); last = performance.now(); dirty = 3; });
 const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('600 40px Oswald'), document.fonts.load('400 16px Barlow')]), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve(); fonts.then(() => document.body.removeAttribute('data-warte'));
-window.__app = { S, cam, coach, zurueck, snd, get tab() { return tab; }, sim, list, open, shift, start, setTab, pick, get bike() { return bike; }, get kind() { return kind; }, get ex() { return ex; }, info: () => R.info.render };
+window.__app = { S, cam, coach, zurueck, snd, get tab() { return tab; }, lin, zeige, arten, sim, list, open, shift, start, setTab, pick, get bike() { return bike; }, get kind() { return kind; }, get ex() { return ex; }, info: () => R.info.render };
