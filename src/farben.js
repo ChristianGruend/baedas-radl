@@ -1,0 +1,2 @@
+// Kabelfarben nach Harley-Kürzeln. Andere Marken: eigene Kürzel in strom.js als FARBEN ergänzen.
+export const FARBEN = { BK: ['Schwarz', '#1b1c1e'], BN: ['Braun', '#7a4a2a'], R: ['Rot', '#d8231f'], O: ['Orange', '#f08a24'], Y: ['Gelb', '#f0d020'], GN: ['Grün', '#2f7d3a'], BE: ['Blau', '#2a62c8'], V: ['Violett', '#7b3fa0'], GY: ['Grau', '#8b9097'], W: ['Weiß', '#f2f2ee'], LGN: ['Hellgrün', '#93d14f'], PK: ['Rosa', '#f09ab8'], TN: ['Hellbraun', '#c9a878'] };

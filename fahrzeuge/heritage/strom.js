@@ -1,28 +1,26 @@
 // Bordnetz der Heritage Softail Classic, übertragen aus dem Harley-Davidson Softail-Werkstatthandbuch 2015, Anhang B
 // (Bilder B-3, B-4, B-8, B-10, B-11, B-12, B-16; Ausführung "Except FXSB and FLS").
 // Der Hauptkabelbaum 2016 trägt eine andere Nummer (69201077 statt 70238-12): Abweichungen sind möglich.
-export const FARBEN = { BK: ['Schwarz', '#1b1c1e'], BN: ['Braun', '#7a4a2a'], R: ['Rot', '#d8231f'], O: ['Orange', '#f08a24'], Y: ['Gelb', '#f0d020'], GN: ['Grün', '#2f7d3a'], BE: ['Blau', '#2a62c8'], V: ['Violett', '#7b3fa0'], GY: ['Grau', '#8b9097'], W: ['Weiß', '#f2f2ee'], LGN: ['Hellgrün', '#93d14f'], PK: ['Rosa', '#f09ab8'], TN: ['Hellbraun', '#c9a878'] };
-export const farbe = (c) => c.split('/').map((k) => FARBEN[k][0]).join(' mit Streifen ');
 
 // Gerät: [Name, Stecker, Einbauort, zugehöriges Bauteil im 3D-Modell]
 export const GERAETE = {
   batterie: ['Batterie', '', 'In der Mitte des Öltanks', 'batterie'],
   anlasser: ['Anlasser', '128', 'Hinter dem Motor, Anschluss oben', 'anlasser'],
-  sicherung: ['Sicherungen', '64', 'Unter dem Sitz', 'sitz'],
-  regler: ['Laderegler', '77, 47', 'Vorn unten am Rahmen', 'rahmen'],
+  sicherung: ['Sicherungen', '64', 'Unter dem Sitz', 'steuergeraet'],
+  regler: ['Laderegler', '77, 47', 'Vorn unten am Rahmen', 'laderegler'],
   stator: ['Lichtmaschine', '47', 'Im Primärtrieb auf der Kurbelwelle', 'lichtmaschine'],
-  bcm: ['Zentralsteuergerät (BCM)', '242, 259', 'Elektrikhalter hinter der Kotflügelverlängerung', 'fender-h'],
-  ecm: ['Motorsteuergerät (ECM)', '78-1, 78-2', 'Unter dem Sitz, vor dem Hinterradkotflügel', 'sitz'],
-  abs: ['ABS-Steuergerät', '166', 'Elektrikhalter hinter der Kotflügelverlängerung', 'fender-h'],
-  abs_v: ['ABS-Einheit vorn', '254', 'Vorn am Rahmen über dem Laderegler', 'rahmen'],
-  abs_h: ['ABS-Einheit hinten', '255', 'Unter dem Elektrikhalter', 'fender-h'],
+  bcm: ['Zentralsteuergerät (BCM)', '242, 259', 'Elektrikhalter hinter der Kotflügelverlängerung', 'steuergeraet'],
+  ecm: ['Motorsteuergerät (ECM)', '78-1, 78-2', 'Unter dem Sitz, vor dem Hinterradkotflügel', 'steuergeraet'],
+  abs: ['ABS-Steuergerät', '166', 'Elektrikhalter hinter der Kotflügelverlängerung', 'steuergeraet'],
+  abs_v: ['ABS-Einheit vorn', '254', 'Vorn am Rahmen über dem Laderegler', 'abs-v'],
+  abs_h: ['ABS-Einheit hinten', '255', 'Unter dem Elektrikhalter', 'abs-h'],
   rad_v: ['Raddrehzahlsensor vorn', '167', 'Stecker unter dem Tank links', 'vorderrad'],
   rad_h: ['Raddrehzahlsensor hinten', '168', 'Stecker am Elektrikhalter', 'hinterrad'],
   zschloss: ['Zündschloss', '33', 'Unter der Tankkonsole', 'tacho'],
   tacho: ['Tacho', '39', 'In der Tankkonsole', 'tacho'],
   kontroll: ['Kontrollleuchten', '21', 'Unter der Tankkonsole', 'tacho'],
   tankuhr: ['Tankanzeige', '117', 'Vorn links am Tank', 'tank'],
-  pumpe: ['Benzinpumpe mit Tankgeber', '141', 'Oben im Tank', 'tank'],
+  pumpe: ['Benzinpumpe mit Tankgeber', '141', 'Oben im Tank', 'benzinpumpe'],
   links: ['Lenkerschalter links', '24', 'Stecker unter dem Tank links', 'lenker'],
   rechts: ['Lenkerschalter rechts', '22-1, 22-2', 'Stecker unter dem Tank rechts', 'lenker'],
   haupt: ['Scheinwerfer', '38', 'Stecker unter dem Tank links', 'scheinwerfer'],
@@ -33,7 +31,7 @@ export const GERAETE = {
   bremse_h: ['Bremslichtschalter hinten', '121', 'Rechts am Getriebe', 'getriebegehaeuse'],
   leerlauf: ['Leerlaufschalter', '131', 'Oben auf dem Getriebe', 'getriebegehaeuse'],
   oeldruck: ['Öldruckschalter', '120', 'Vorn rechts am Kurbelgehäuse', 'gehaeuse-r'],
-  spule: ['Zündspule', '83', 'Stecker hinten an der Spule', 'kerze-f'],
+  spule: ['Zündspule', '83', 'Stecker hinten an der Spule', 'zuendspule'],
   kurbel: ['Kurbelwellensensor', '79', 'Stecker hinter dem Reglerhalter', 'gehaeuse-l'],
   staender: ['Seitenständersensor', '133', 'Stecker hinter dem Reglerhalter', 'staender'],
   tempo: ['Geschwindigkeitssensor', '65', 'Oben am Getriebegehäuse', 'getriebegehaeuse'],
@@ -89,4 +87,6 @@ export const LEITUNGEN = [
 ];
 
 // Lage im 3D-Modell (vereinfacht): Einheit 100 mm, x vorn, y oben, z rechte Seite
-export const ORT = { batterie: [-2.85, 5.8, 0.2], anlasser: [-0.95, 4.6, 0.2], sicherung: [-3.4, 6.5, 0.5], regler: [3.5, 2.4, 0.3], stator: [0.65, 3, -1.2], bcm: [-6.9, 6.6, -0.5], ecm: [-4.2, 6.6, 0.1], abs: [-7.6, 7, 0.5], abs_v: [3.7, 3.5, 0.3], abs_h: [-6.9, 5.9, 0.4], rad_v: [8.1, 3.3, 0.7], rad_h: [-8.1, 3.3, 0.9], zschloss: [1.3, 8.8, 0], tacho: [2.3, 9.3, 0], kontroll: [0.4, 8.35, 0], tankuhr: [1.3, 8.7, -0.85], pumpe: [-0.3, 7.7, 0], links: [2.4, 10.8, -3.2], rechts: [2.4, 10.8, 3.2], haupt: [5.5, 8.75, 0], zusatz: [5.6, 8.4, 1.75], blink_v: [5.5, 7.35, -1.9], heck: [-11.1, 5.8, 0], hupe: [0.65, 5.7, -1.3], bremse_h: [-1.8, 2.3, 1.1], leerlauf: [-2.1, 4.1, 0.2], oeldruck: [1.95, 3.1, 0.9], spule: [1, 6.6, -0.8], kurbel: [1.8, 3.4, -0.9], staender: [2.2, 1.7, -1.1], tempo: [-2.8, 4, 0.7], duese_v: [1.05, 5.95, 0.4], duese_h: [0.25, 5.95, 0.4], leerluft: [0.45, 6.3, 0.65], map: [0.85, 6.35, 0.3], iat: [1, 5.4, 1], tps: [0.3, 5.45, 1.05], et: [1.4, 5, -0.75], lambda_v: [3, 4.9, 1.4], lambda_h: [-1.2, 5, 1.5], deko: [1.6, 6.6, 0.7], diagnose: [-3.9, 6.6, -0.6], klappe_e: [0.9, 5.1, 1.2], klappe_a: [-4.6, 3.3, 1.6], tankent: [-6.4, 6.2, -0.7], masse1: [-3.1, 6.3, -0.7], masse2: [-3.1, 6.3, 0.75] };
+export const ORT = { batterie: [-2.85, 5.8, 0.2], anlasser: [-0.95, 4.6, 0.2], sicherung: [-3.95, 6.25, 0.75], regler: [3.5, 2.55, 0.3], stator: [0.65, 3, -1.2], bcm: [-4.5, 5.2, -0.6], ecm: [-4.4, 5.95, 0.2], abs: [-4.6, 5.2, 0.5], abs_v: [3.6, 3.7, 0.3], abs_h: [-4.5, 4.5, 0.6], rad_v: [8.1, 3.3, 0.7], rad_h: [-8.1, 3.3, 0.9], zschloss: [1.3, 8.8, 0], tacho: [2.3, 9.3, 0], kontroll: [0.4, 8.35, 0], tankuhr: [1.3, 8.7, -0.85], pumpe: [1, 8.4, 0.62], links: [2.4, 10.8, -3.2], rechts: [2.4, 10.8, 3.2], haupt: [5.5, 8.75, 0], zusatz: [5.6, 8.4, 1.75], blink_v: [5.5, 7.35, -1.9], heck: [-11.1, 5.8, 0], hupe: [0.65, 5.7, -1.3], bremse_h: [-1.8, 2.3, 1.1], leerlauf: [-2.1, 4.1, 0.2], oeldruck: [1.95, 3.1, 0.9], spule: [0.7, 6.55, -0.9], kurbel: [1.8, 3.4, -0.9], staender: [2.2, 1.7, -1.1], tempo: [-2.8, 4, 0.7], duese_v: [1.05, 5.95, 0.4], duese_h: [0.25, 5.95, 0.4], leerluft: [0.45, 6.3, 0.65], map: [0.85, 6.35, 0.3], iat: [1, 5.4, 1], tps: [0.3, 5.45, 1.05], et: [1.4, 5, -0.75], lambda_v: [3, 4.9, 1.4], lambda_h: [-1.2, 5, 1.5], deko: [1.6, 6.6, 0.7], diagnose: [-3.9, 6.6, -0.6], klappe_e: [0.9, 5.1, 1.2], klappe_a: [-4.6, 3.3, 1.6], tankent: [-6.4, 6.2, -0.7], masse1: [-3.1, 6.3, -0.7], masse2: [-3.1, 6.3, 0.75] };
+// Verlauf des Hauptkabelbaums unter Tank und Sitz
+export const STAMM = [[4.3, 8.3, -0.3], [2.6, 7.2, -0.35], [-0.4, 6.75, -0.35], [-2.6, 6.4, -0.4], [-4.6, 6.4, -0.4], [-7.4, 6.8, -0.1], [-10.4, 6.3, 0]];

@@ -34,7 +34,8 @@ export class Linien {
   }
 }
 // Kabelweg: vom Gerät zum Hauptkabelbaum unter Tank und Sitz, daran entlang, zum Ziel. Lage vereinfacht.
-const STAMM = new THREE.CatmullRomCurve3([[4.3, 8.3, -0.3], [2.6, 7.2, -0.35], [-0.4, 6.75, -0.35], [-2.6, 6.4, -0.4], [-4.6, 6.4, -0.4], [-7.4, 6.8, -0.1], [-10.4, 6.3, 0]].map(V)).getSpacedPoints(60);
+let STAMM = [];
+export const setzeStamm = (p) => { STAMM = new THREE.CatmullRomCurve3(p.map(V)).getSpacedPoints(60); };
 export function kabelweg(a, b, j) {
   const A = V(a), B = V(b), nah = (P) => STAMM.reduce((m, q, i) => (q.distanceTo(P) < STAMM[m].distanceTo(P) ? i : m), 0), i = nah(A), k = nah(B), w = j * 2.4, d = 0.055 * Math.sqrt(j), v = new THREE.Vector3(0, Math.cos(w) * d, Math.sin(w) * d);
   if (A.distanceTo(B) < 1.2 * Math.min(A.distanceTo(STAMM[i]), B.distanceTo(STAMM[k])) || A.distanceTo(B) < 1.3) { const m = A.clone().lerp(B, 0.5).add(v); m.z += 0.15 * (j % 3 - 1); return [a, m.toArray(), b]; }

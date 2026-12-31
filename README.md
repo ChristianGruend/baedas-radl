@@ -22,9 +22,10 @@
 
 - **Zerlegen:** Ein Regler zieht das Motorrad auseinander, auch bei laufendem Motor.
 - **Motor starten:** Kolben, Ventile, Nockenwellen, Kupplung und Getriebe bewegen sich im richtigen Verhältnis zueinander. Mit Röntgenblick und Zeitlupe.
+- **Prüfstand:** Leistung und Drehmoment live auf der Kurve, dazu 0 auf 100 und 0 auf Höchstgeschwindigkeit mit Bestwert. Berechnet aus Motordaten, Gewicht und Luftwiderstand, nicht gemessen.
 - **Schalten:** N zwischen 1 und 2, Kupplung automatisch oder von Hand. Wer sie schnippen lässt, würgt ab.
 - **Antippen:** Zu jedem Teil steht da, was es tut und worauf man achten sollte.
-- **Teilenummern:** 252 Einträge, beim Bauen automatisch mit den Teilekatalogen abgeglichen. Mit Einkaufszettel zum Verschicken.
+- **Teilenummern:** 278 Einträge, beim Bauen automatisch mit den Teilekatalogen abgeglichen. Mit Einkaufszettel zum Verschicken.
 - **Strom (Heritage):** Zehn Stromkreise am Modell und als Schaltplan, mit Kabelfarben und Steckerkontakten.
 - **Flüssigkeiten (Heritage):** Wege von Luft, Benzin, Abgas, Ölen und Bremsflüssigkeit, dazu Mengen und Sorten.
 - **Wartung:** Kilometerstand eingeben, passende Inspektion sehen, Teil für Teil am Modell durchgehen.
@@ -51,15 +52,14 @@ Das Ergebnis liegt in `docs/index.html`.
 
 | Datei | Inhalt |
 |---|---|
-| `src/bike.js` | Geometrie und Mechanik, komplett aus Code, keine 3D-Modelldateien |
-| `src/geo.js` | Werkzeuge für Zahnräder, Rohre, Ketten und Karosserieflächen |
-| `src/main.js` | Bedienung, Kamera, Fahrphysik |
-| `src/strom.js` | Stromkreise, Geräte, Leitungen |
-| `src/fluss.js` | Flüssigkeiten und ihre Wege |
-| `src/linien.js` | Leuchtende Leitungen und Schilder im 3D-Modell |
+| `fahrzeuge/<kürzel>/` | Alles zu einem Fahrzeug: Steckbrief, Karosserie, Texte, Teilenummern, Wartung, Strom, Flüssigkeiten |
+| `src/bau.js`, `src/fahrwerk.js` | Setzt ein Fahrzeug aus Bausteinen zusammen, komplett aus Code, keine 3D-Modelldateien |
+| `src/antriebe/` | Motor und Getriebe als Baustein, bisher Harley Big Twin |
+| `src/main.js` | Bedienung, Kamera, Fahrphysik, Prüfstand |
 | `src/sound.js` | Motorklang aus einzelnen Arbeitszyklen echter Aufnahmen |
-| `src/teile.js` | Texte, Teilenummern, Wartungsplan, Rundgang |
-| `pruefen.mjs` | Gleicht die Teilenummern mit den Katalogen ab |
+| `pruefen.mjs` | Prüft Steckbriefe und gleicht Teilenummern mit den Katalogen ab |
+
+Ein weiteres Motorrad anlegen: siehe [NEUES-FAHRZEUG.md](NEUES-FAHRZEUG.md).
 
 Kataloge und Handbücher gehören Harley-Davidson und liegen nicht im Repository. Ohne sie überspringt der Build die Prüfung und nutzt den zuletzt geprüften Stand.
 
