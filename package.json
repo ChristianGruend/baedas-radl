@@ -1,0 +1,17 @@
+{
+  "name": "baedas-radl",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Zwei Harleys als zerlegbares 3D-Modell in einer HTML-Datei",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.2",
+    "@fontsource/oswald": "^6.0.2",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
